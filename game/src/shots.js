@@ -95,5 +95,18 @@ export function applyShot(game, shot) {
   game.camera.y = Math.max(0, Math.min(2600 - 720, ship.y - 720 / 2));
   // Shot 4: nudge the view up so the ship sits below the victory text.
   if (shot === 4) game.camera.y = Math.max(0, game.camera.y - 140);
+  // Shots of a moving ship show its wake: seed the trail behind it and
+  // light the engine, so thrust and drift read in a still frame.
+  if (shot === 1 || shot === 3) {
+    ship.thrusting = true;
+    const speed = Math.hypot(ship.vx, ship.vy) || 1;
+    const bx = ship.vx / speed;
+    const by = ship.vy / speed;
+    ship.trail = [];
+    for (let i = 0; i <= 25; i++) {
+      const back = (26 - i) * 7;
+      ship.trail.push({ x: ship.x - bx * back, y: ship.y - by * back });
+    }
+  }
   void RULES;
 }

@@ -3,7 +3,7 @@
 // each world's own face, the ship and its wake, and the expedition HUD
 // (fuel, ore, credits, sols, chart progress and the discovery log).
 
-import { SHIP, UI, VIEW_H, VIEW_W } from './config.js';
+import { NEBULAE, SHIP, UI, VIEW_H, VIEW_W, WORLD_H, WORLD_W } from './config.js';
 import { cometPosition } from './world.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -113,32 +113,64 @@ function drawSiteBody(ctx, site, time) {
       ctx.stroke();
     }
   } else if (site.id === 'the-hollow') {
-    ctx.fillStyle = '#5d6f8c';
+    // A dead world: cratered, ridged, its old dome cracked open.
+    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#8b9bb5');
+    g.addColorStop(0.6, '#5d6f8c');
+    g.addColorStop(1, '#333f55');
+    ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#3a4a63';
-    ctx.fillRect(-r * 0.7, -r * 0.18, r * 1.4, r * 0.36);
-    ctx.fillStyle = '#9fb4d8';
-    ctx.fillRect(-r * 0.2, -r * 0.9, r * 0.4, r * 1.8);
+    // Craters: darker bowls with a lit rim.
+    const craters = [
+      [-0.35, -0.25, 0.22], [0.3, 0.1, 0.17], [-0.05, 0.45, 0.13],
+      [0.45, -0.4, 0.11], [-0.55, 0.3, 0.09],
+    ];
+    for (const [cx, cy, cr] of craters) {
+      ctx.fillStyle = 'rgba(20, 28, 44, 0.65)';
+      ctx.beginPath(); ctx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(200, 215, 235, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx * r, cy * r, cr * r, Math.PI * 0.9, Math.PI * 1.7); ctx.stroke();
+    }
+    // The cracked dome: a pale ring, split open, with one blinking light.
+    ctx.strokeStyle = 'rgba(220, 230, 245, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.55, -0.4, 2.4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.55, 2.8, 5.6); ctx.stroke();
     ctx.fillStyle = (Math.sin(time * 2) > 0) ? '#ffd76a' : '#8a6a2a';
     ctx.beginPath(); ctx.arc(r * 0.3, -r * 0.3, 4, 0, Math.PI * 2); ctx.fill();
   } else if (site.id === 'helios-gate') {
-    ctx.strokeStyle = '#e8b64c';
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(232, 182, 76, 0.6)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#e8b64c';
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + time * 0.1;
+    // A real station: a hub, four docking arms, lit windows, a guide ring.
+    ctx.fillStyle = '#2c3a52';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#42546f';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.fill();
+    // Docking arms.
+    ctx.strokeStyle = '#7c8ea8';
+    ctx.lineWidth = 7;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       ctx.beginPath();
-      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 5, 0, Math.PI * 2);
+      ctx.moveTo(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45);
+      ctx.lineTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05);
+      ctx.stroke();
+      ctx.fillStyle = '#e8b64c';
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, 5, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = '#fff3cf';
-    ctx.font = 'bold 13px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('HELIOS GATE', 0, 4);
+    // Lit windows around the hub.
+    ctx.fillStyle = '#ffe9a8';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + time * 0.05;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.53, Math.sin(a) * r * 0.53, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Guide ring.
+    ctx.strokeStyle = 'rgba(127, 224, 255, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2); ctx.stroke();
   } else if (site.id === 'shatterbelt') {
     ctx.strokeStyle = 'rgba(201, 163, 126, 0.55)';
     ctx.setLineDash([6, 8]);
@@ -212,6 +244,15 @@ export function render(ctx, game) {
     const tw = 0.75 + 0.25 * Math.sin(time * 1.5 + star.twinkle);
     ctx.fillStyle = `rgba(220, 235, 255, ${star.brightness * tw})`;
     ctx.fillRect(sx, sy, star.size, star.size);
+  }
+
+  // Nebula washes, so no frame is ever just black void.
+  for (const neb of NEBULAE) {
+    const g = ctx.createRadialGradient(neb.x, neb.y, 0, neb.x, neb.y, neb.radius);
+    g.addColorStop(0, neb.color);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(neb.x - neb.radius, neb.y - neb.radius, neb.radius * 2, neb.radius * 2);
   }
 
   // A faint route line from the ship to its autopilot target.
@@ -306,6 +347,34 @@ export function render(ctx, game) {
   }
 
   drawShip(ctx, ship, time);
+
+  // Scan beam: a live line from the ship to whatever it is scanning,
+  // and gold sparks flying rock-to-ship while the laser runs.
+  if (game.scan) {
+    const target = game.scan.site.id === 'comet'
+      ? cometPosition(world)
+      : { x: game.scan.site.x, y: game.scan.site.y };
+    ctx.strokeStyle = `rgba(127, 224, 255, ${0.35 + game.scan.progress * 0.5})`;
+    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ship.x, ship.y);
+    ctx.lineTo(target.x, target.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (game.mining) {
+    const rock = game.mining.rock;
+    for (let i = 0; i < 5; i++) {
+      const f = ((game.mining.progress * 2 + i * 0.2) % 1);
+      const sx = rock.x + (ship.x - rock.x) * f;
+      const sy = rock.y + (ship.y - rock.y) * f;
+      ctx.fillStyle = `rgba(232, 182, 76, ${1 - f})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.restore();
 
   drawHud(ctx, game);
@@ -361,11 +430,51 @@ function drawHud(ctx, game) {
   ctx.fillStyle = UI.dim;
   ctx.fillText('Click a site to fly there.', logX + 14, top + 206);
 
-  // Scan progress bar, centred, while a scan runs.
+  // Chart strip: the whole Reach in miniature, so the map is always visible.
+  const stripW = 470;
+  const stripH = 44;
+  const stripX = (VIEW_W - stripW) / 2;
+  const stripY = VIEW_H - stripH - 10;
+  drawPanel(ctx, stripX, stripY, stripW, stripH);
+  ctx.fillStyle = UI.dim;
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('CHART', stripX + 12, stripY + 17);
+  ctx.fillStyle = UI.text;
+  ctx.fillText(`${hud.surveyed}/${hud.surveyTotal}`, stripX + 12, stripY + 33);
+  const mapX = stripX + 62;
+  const mapW = stripW - 74;
+  const mapY = stripY + 8;
+  const mapH = stripH - 16;
+  for (const site of world.sites) {
+    const dx = mapX + (site.x / WORLD_W) * mapW;
+    const dy = mapY + (site.y / WORLD_H) * mapH;
+    ctx.fillStyle = site.surveyed ? UI.good : site.color;
+    ctx.beginPath();
+    ctx.arc(dx, dy, site.surveyed ? 4 : 3, 0, Math.PI * 2);
+    ctx.fill();
+    if (!site.surveyed) {
+      ctx.strokeStyle = 'rgba(216, 236, 255, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  const cometPos = cometPosition(world);
+  ctx.fillStyle = world.comet.surveyed ? UI.good : '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(mapX + (cometPos.x / WORLD_W) * mapW, mapY + (cometPos.y / WORLD_H) * mapH, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = UI.accent;
+  ctx.beginPath();
+  ctx.arc(mapX + (ship.x / WORLD_W) * mapW, mapY + (ship.y / WORLD_H) * mapH, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Scan progress bar, centred above the chart strip, while a scan runs.
   if (game.scan) {
     const w = 260;
     const x = (VIEW_W - w) / 2;
-    const y = VIEW_H - 64;
+    const y = VIEW_H - 130;
     drawPanel(ctx, x - 12, y - 26, w + 24, 52);
     ctx.fillStyle = UI.text;
     ctx.font = 'bold 13px monospace';
@@ -448,9 +557,12 @@ function drawWon(ctx, game) {
   ctx.font = '19px monospace';
   ctx.fillText(`All ${game.hud.surveyTotal} sites charted in ${game.state.sol} sols — the Reach is mapped.`, VIEW_W / 2, 322);
   ctx.fillText(`Final tally: ${Math.floor(game.hud.credits)} credits · ${game.hud.ore} ore · ${Math.floor(game.hud.fuel)} fuel left`, VIEW_W / 2, 352);
+  ctx.fillStyle = UI.good;
+  ctx.font = '13px monospace';
+  ctx.fillText('EMBER PRIME ✓ · GILDED RING ✓ · VERDANT ✓ · GLACIES ✓ · THE HOLLOW ✓ · SHATTERBELT ✓ · HELIOS GATE ✓ · ICARUS COMET ✓', VIEW_W / 2, 392);
   ctx.fillStyle = UI.gold;
   ctx.font = 'bold 16px monospace';
-  ctx.fillText('PRESS R TO FLY AGAIN', VIEW_W / 2, 410);
+  ctx.fillText('PRESS R TO FLY AGAIN', VIEW_W / 2, 440);
   ctx.textAlign = 'left';
 }
 

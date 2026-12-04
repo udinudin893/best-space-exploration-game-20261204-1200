@@ -103,6 +103,16 @@ export const STAR_LAYERS = [
   { count: 160, size: 2, parallax: 0.6, brightness: 1.0 },
 ];
 
+// Faint colour washes, so no frame is ever just black void.
+export const NEBULAE = [
+  { x: 900, y: 700, radius: 700, color: 'rgba(64, 40, 110, 0.20)' },
+  { x: 2400, y: 600, radius: 800, color: 'rgba(16, 70, 90, 0.18)' },
+  { x: 3300, y: 1200, radius: 750, color: 'rgba(110, 50, 40, 0.14)' },
+  { x: 1500, y: 2100, radius: 800, color: 'rgba(30, 80, 60, 0.16)' },
+  { x: 3100, y: 2200, radius: 700, color: 'rgba(70, 50, 110, 0.18)' },
+  { x: 2100, y: 1400, radius: 900, color: 'rgba(40, 60, 110, 0.10)' },
+];
+
 // Palette for the interface, so the fiction stays one colour story.
 export const UI = {
   panel: 'rgba(8, 18, 34, 0.82)',
